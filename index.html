@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F3864">
+<title>충북고 아침 조회 전달사항</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="./icons/favicon.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="충북고 전달사항">
+<script src="./config.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #F4F6F9; color: #141A26;
+         font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif; word-break: keep-all;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px 24px 110px; text-align: center; }
+  .logo { width: 96px; height: 96px; border-radius: 50%; }
+  h1 { margin: 0; font-size: clamp(26px, 4vw, 48px); color: #1F3864; }
+  .row { display: flex; gap: 24px; justify-content: center; }
+  .row a { display: block; min-width: 220px; font-size: clamp(28px, 3.4vw, 46px); font-weight: 800; color: #fff; background: #1F3864;
+           text-decoration: none; padding: 22px 40px; border-radius: 20px; }
+  .row a:hover, .row a:focus-visible { background: #132447; }
+  p { margin: 0; font-size: 17px; color: #4A5568; max-width: 560px; line-height: 1.6; }
+  @media (max-width: 900px), (orientation: portrait) {
+    .row { flex-direction: column; width: 100%; max-width: 420px; }
+    .row a { width: 100%; min-width: 0; }
+  }
+
+  .bar { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10;
+         display: none; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; max-width: 640px; margin: 0 auto;
+         background: #1F3864; color: #fff; box-shadow: 0 6px 24px rgba(0,0,0,.25);
+         font: 16px/1.4 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; text-align: left; }
+  .bar.on { display: flex; }
+  .bar img { width: 40px; height: 40px; border-radius: 10px; background: #fff; flex: none; }
+  .bar .txt { flex: 1; min-width: 0; }
+  .bar b { display: block; font-size: 17px; }
+  .bar button { font: inherit; font-weight: 800; border: 0; border-radius: 10px; min-height: 44px; padding: 0 16px; cursor: pointer; }
+  .bar .install { background: #FFD43B; color: #141A26; }
+  .bar .close { background: transparent; color: #fff; min-width: 44px; padding: 0; font-size: 22px; }
+</style>
+</head>
+<body>
+  <img class="logo" src="icons/icon-192.png" alt="충북고등학교 로고">
+  <h1>아침 조회 전달사항</h1>
+  <div class="row">
+    <a href="g1/">1학년</a>
+    <a href="g2/">2학년</a>
+    <a href="g3/">3학년</a>
+  </div>
+  <p>학년을 고른 뒤 화면 아래에 뜨는 [설치]를 누르면, 그 학년 화면이 홈 화면에 앱으로 추가됩니다.</p>
+
+<div class="bar" id="bar" role="region" aria-label="앱 설치 안내">
+  <img src="./icons/icon-192.png" alt="">
+  <div class="txt"><b>충북고 전달사항 앱으로 설치</b><span id="barMsg">홈 화면에서 바로 열 수 있습니다.</span></div>
+  <button class="install" id="installBtn" type="button">설치</button>
+  <button class="close" id="closeBar" type="button" aria-label="안내 닫기">✕</button>
+</div>
+<script>
+(function () {
+  var KEY = 'installBarClosed';
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  var closed = false; try { closed = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  var bar = document.getElementById('bar'), btn = document.getElementById('installBtn'), msg = document.getElementById('barMsg');
+  var deferred = null;
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  if (standalone || closed) return;
+  // 안드로이드 크롬·삼성 인터넷: [설치] 버튼
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e; bar.classList.add('on');
+  });
+  // 아이폰·아이패드: 설치 버튼을 띄울 수 없어 방법 안내
+  var ua = navigator.userAgent;
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    btn.style.display = 'none';
+    msg.textContent = '사파리 아래쪽 공유 버튼(□↑)을 누르고 [홈 화면에 추가]를 고르세요.';
+    bar.classList.add('on');
+  }
+  btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; bar.classList.remove('on'); });
+  });
+  document.getElementById('closeBar').addEventListener('click', function () {
+    bar.classList.remove('on'); try { localStorage.setItem(KEY, '1'); } catch (e) {}
+  });
+  window.addEventListener('appinstalled', function () { bar.classList.remove('on'); });
+})();
+</script>
+</body>
+</html>
